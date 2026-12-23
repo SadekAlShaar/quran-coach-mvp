@@ -83,6 +83,7 @@ async function decodeAndResampleTo16k(blob: Blob): Promise<Float32Array> {
 
 export default function Practice() {
   const [profile, setProfile] = useState("أنا");
+  const [juz, setJuz] = useState<"fatiha" | "29" | "30">("fatiha");
   const [surahNo, setSurahNo] = useState(1);
   const [ayahNo, setAyahNo] = useState(1);
   const [recording, setRecording] = useState(false);
@@ -126,6 +127,7 @@ export default function Practice() {
   const savedRecordingAudioRef = useRef<HTMLAudioElement | null>(null);
   const savedRecordingUrlRef = useRef<string | null>(null);
 
+  const visibleSurahs = useMemo(() => surahs.filter((s) => juz === "fatiha" ? s.number === 1 : juz === "29" ? s.number >= 67 && s.number <= 77 : s.number >= 78 && s.number <= 114), [juz]);
   const surah = useMemo(() => surahs.find((s) => s.number === surahNo) ?? surahs[0], [surahNo]);
   const ayah = useMemo(() => surah.ayahs.find((a) => a.number === ayahNo) ?? surah.ayahs[0], [surah, ayahNo]);
 
@@ -756,14 +758,24 @@ export default function Practice() {
         </section>
 
         <section className="card">
-          <div className="label">اختر السورة</div>
-          <select value={surahNo} onChange={(e) => chooseSurah(Number(e.target.value))}>
-            {surahs.map((s) => <option value={s.number} key={s.number}>سورة {s.name}</option>)}
+          <div className="label">اختر الجزء</div>
+          <select value={juz} disabled={recording || busy} onChange={(e) => {
+            const next = e.target.value as "fatiha" | "29" | "30";
+            setJuz(next);
+            chooseSurah(next === "29" ? 67 : next === "30" ? 78 : 1);
+          }}>
+            <option value="29">الجزء 29 — جزء تبارك</option>
+            <option value="30">الجزء 30 — جزء عمّ</option>
+          </select>
+          <div className="label" style={{ marginTop: 12 }}>اختر السورة</div>
+          <select value={surahNo} disabled={recording || busy} onChange={(e) => chooseSurah(Number(e.target.value))}>
+            {visibleSurahs.map((s) => <option value={s.number} key={s.number}>سورة {s.name}</option>)}
           </select>
 
           <div className="label" style={{ marginTop: 12 }}>اختر الآية</div>
           <select
             value={ayahNo}
+            disabled={recording || busy}
             onChange={(e) => {
               cleanupRecorder(true);
               stopWordAudio();
